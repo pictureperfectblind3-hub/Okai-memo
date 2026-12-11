@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>お買い物カウンター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#dbe6ec;          /* pale blue-gray, like the Sfx card */
+    --bg2:#cfdde6;
+    --card:#f7fafc;
+    --ink:#0d1117;
+    --green:#27c53f;
+    --green-dark:#15962a;
+    --line:#0d1117;
+  }
+  *{ box-sizing:border-box; }
+  html, body{ overflow-x:hidden; max-width:100%; }
+  input{ min-width:0; }
+  body{
+    font-family:"M PLUS Rounded 1c", sans-serif;
+    margin:0; padding:14px; color:var(--ink);
+    background:
+      radial-gradient(ellipse 90px 22px at 12% 108%, #ffffff88 60%, transparent 61%),
+      radial-gradient(ellipse 120px 26px at 45% 110%, #ffffff66 60%, transparent 61%),
+      radial-gradient(ellipse 100px 24px at 78% 107%, #ffffff88 60%, transparent 61%),
+      linear-gradient(180deg, var(--bg), var(--bg2));
+    background-attachment: fixed;
+    min-height:100vh;
+  }
+  .en{ font-family:"Archivo Black","M PLUS Rounded 1c",sans-serif; letter-spacing:.02em; }
+  h1{ font-family:"Archivo Black","M PLUS Rounded 1c",sans-serif; font-size:34px; margin:6px 0 4px; }
+  h2{ font-weight:800; font-size:20px; margin:18px 0 6px; }
+  header{
+    position:sticky; top:10px; z-index:5;
+    background:var(--card); padding:16px; border-radius:24px;
+    border:2.5px solid var(--line);
+    box-shadow:0 4px 0 rgba(13,17,23,.9);
+  }
+  .headrow{ display:flex; align-items:flex-end; gap:10px; }
+  .headrow .grow{ flex:1; }
+  .mascot{ flex:none; }
+  .total-label{ font-weight:800; font-size:14px; }
+  .total{ font-family:"Archivo Black","M PLUS Rounded 1c",sans-serif; font-size:40px; line-height:1.05; }
+  .total small{ font-size:18px; }
+  .remain{ font-weight:800; font-size:16px; margin-top:4px; color:var(--green-dark); }
+  .bar{ height:14px; background:#fff; border:2px solid var(--line); border-radius:999px; margin-top:10px; overflow:hidden; }
+  .bar > div{ height:100%; background:var(--green); width:0%; transition:width .3s; }
+  button{
+    font-family:"M PLUS Rounded 1c",sans-serif; font-weight:800; font-size:16px;
+    padding:11px 18px; border-radius:16px;
+    border:2.5px solid var(--line); background:#fff; color:var(--ink);
+    box-shadow:0 3px 0 rgba(13,17,23,.9); cursor:pointer;
+  }
+  button:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(13,17,23,.9); }
+  button.primary{ background:var(--ink); color:#fff; }
+  button.green{ background:var(--green); color:#fff; }
+  input, select{
+    font-family:"M PLUS Rounded 1c",sans-serif; font-weight:700; font-size:16px;
+    padding:11px 12px; border-radius:14px; border:2px solid var(--line); background:#fff; color:var(--ink);
+  }
+  .card{ background:var(--card); border:2.5px solid var(--line); border-radius:24px; padding:16px; box-shadow:0 4px 0 rgba(13,17,23,.9); }
+  .item{
+    display:flex; gap:8px; align-items:center;
+    background:#fff; margin-top:10px; padding:12px 14px;
+    border-radius:18px; border:2px solid var(--line);
+  }
+  .item .nm{ flex:1; font-weight:800; }
+  .item{ cursor:pointer; }
+  .item.sel{ background:#e9f9ec; border-color:var(--green-dark); box-shadow:0 3px 0 rgba(21,150,42,.55); }
+  .item .pr{ white-space:nowrap; font-weight:800; }
+  .item .pr .nuki{ font-size:.68em; font-weight:400; margin-right:.7em; }
+  #editBar button{ padding:6px 11px; border-radius:11px; font-size:14px; margin-left:5px; }
+  #editBar{ max-width:100%; text-align:right; }
+  #headSettings{ flex-wrap:nowrap; align-items:center; gap:8px; font-size:14px; white-space:nowrap; }
+  #headSettings select{ font-size:14px; padding:5px 6px; }
+  #headSettings button{ padding:7px 10px; font-size:13px; border-radius:12px; }
+  .row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+  .note{ font-size:12px; font-weight:700; color:#3c4a54; margin-top:8px; }
+  #roomGate{ max-width:520px; margin:6vh auto 0; text-align:left; }
+  #roomGate .mascot-wrap{ text-align:center; margin-top:8px; }
+  .bubble{ position:absolute; top:33px; left:calc(100% - 20px); background:#fff; border:2px solid var(--line); border-radius:12px; padding:3px 8px; font-size:11px; font-weight:800; white-space:nowrap; box-shadow:0 2px 0 rgba(13,17,23,.9); }
+  .bubble::after{ content:""; position:absolute; left:-6px; top:8px; width:9px; height:9px; background:#fff; border-left:2px solid var(--line); border-bottom:2px solid var(--line); transform:rotate(45deg); }
+  #sheetBackdrop{ position:fixed; inset:0; background:rgba(13,17,23,.35); display:none; z-index:40; }
+  #sheetBackdrop.open{ display:block; }
+  #settingsSheet{ position:fixed; left:50%; bottom:0; transform:translate(-50%,105%); transition:transform .32s ease; width:min(640px,100%); background:var(--card); border:2.5px solid var(--line); border-bottom:none; border-radius:24px 24px 0 0; padding:18px; z-index:41; }
+  #settingsSheet.open{ transform:translate(-50%,0); }
+  #qrThumbImg{ background:#fff; border:2px solid var(--line); border-radius:14px; padding:8px; }
+  /* The sheet shows the big QR from the start — no tap-to-enlarge step.
+     Fixed display size (viewport-relative cap only), always centered. */
+  #qrThumbImg svg{ width:min(72vw, 280px); height:auto; display:block; }
+  /* Web Speech voice buttons: shown on PC (where it works), hidden on
+     touch-first devices (phones), where keyboard dictation is the path. */
+  @media (pointer: coarse){ .voiceBtn{ display:none !important; } }
+  #shareBackdrop{ position:fixed; inset:0; background:rgba(13,17,23,.45); display:none; z-index:50; }
+  #shareBackdrop.open{ display:block; }
+  #shareModal{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(92vw,380px); background:var(--card); border:2.5px solid var(--line); border-radius:24px; padding:20px; z-index:51; display:none; text-align:center; box-shadow:0 4px 0 rgba(13,17,23,.9); }
+  #shareModal.open{ display:block; }
+  #qrBig svg{ width:min(68vw,280px); height:auto; }
+  #shareLinkText{ font-size:11px; font-weight:700; word-break:break-all; color:#3c4a54; margin-top:10px; }
+  #app{ max-width:640px; margin:0 auto; }
+  section.card{ margin-top:16px; }
+  .cmpbox{ background:#fff; border:2px solid var(--line); border-radius:18px; padding:12px 14px; margin-top:12px; }
+  .cmpbox .note:empty{ display:none; }
+  .cmpunit{ font-weight:800; margin-top:8px; color:var(--green-dark); min-height:20px; }
+  /* Compact header on phones (portrait): same card design, smaller parts */
+  @media (max-width: 640px){
+    body{ padding:10px; }
+    #app > .row{ margin-bottom:8px !important; }
+    #app > .row button{ padding:8px 10px; font-size:15px; border-radius:14px; }
+    header{ top:6px; padding:10px 12px; border-radius:20px; }
+    .total-label{ font-size:12px; }
+    .total{ font-size:30px; }
+    .total small{ font-size:14px; }
+    .remain{ font-size:14px; margin-top:2px; }
+    header .mascot{ width:40px; height:47px; }
+    .bar{ height:10px; margin-top:7px; }
+    header .row{ margin-top:7px; gap:6px; }
+    header button{ padding:7px 11px; font-size:14px; border-radius:13px; }
+    header select, header input{ padding:7px 9px; font-size:15px; border-radius:12px; }
+    header .note{ font-size:11px; margin-top:6px; }
+    section.card{ margin-top:12px; padding:13px; border-radius:20px; }
+    h2{ font-size:18px; margin:12px 0 4px; }
+    /* add-form and list: same shrink ratio as the header, no row wrapping */
+    section.card .row{ margin-top:8px; gap:6px; flex-wrap:nowrap; }
+    section.card input, section.card select{ padding:8px 10px; font-size:15px; border-radius:12px; }
+    section.card button{ padding:8px 10px; font-size:14px; border-radius:13px; white-space:nowrap; }
+    #priceInput{ min-width:0 !important; }
+    #taxInput{ flex:none; }
+    #qtyInput{ width:56px !important; flex:none; }
+    #photoBtn, #voiceAddBtn, #addBtn{ flex:1; padding-left:3px; padding-right:3px; font-size:13.5px; }
+    .item{ padding:11px 12px; margin-top:8px; border-radius:15px; gap:8px; }
+    .item .nm{ font-size:16px; }
+    .item .pr{ font-size:15px; }
+    .cmpbox{ padding:8px 11px; margin-top:8px; }
+    .cmpbox .row{ margin-top:6px; }
+    .cmpunit{ margin-top:4px; min-height:18px; }
+    #cmpNote{ display:none; }
+    #cmpResult{ font-size:20px !important; padding:8px 12px !important; margin-top:10px !important; }
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+
+<!-- Mascot: the first one — green blob, two black oval eyes only, no expression -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="mascotShape">
+      <rect x="38" y="98" width="9" height="16" rx="4.5" fill="#27c53f"/>
+      <rect x="63" y="98" width="9" height="16" rx="4.5" fill="#27c53f"/>
+      <path d="M20 108 L20 62 Q20 50 28 46 L26 30 Q32 38 38 40 L44 22 Q50 34 55 38 L64 24 Q68 36 74 42 Q88 46 88 62 L88 108 Q88 116 80 116 L28 116 Q20 116 20 108 Z" fill="#27c53f"/>
+      <ellipse cx="45" cy="82" rx="6" ry="8.5" fill="#0d1117"/>
+      <ellipse cx="67" cy="82" rx="6" ry="8.5" fill="#0d1117"/>
+    </g>
+  </defs>
+</svg>
+
+<div id="roomGate" class="card">
+  <div class="en">O'KAI-MEMO</div>
+  <h1>お買い物カウンター</h1>
+  <p style="font-weight:700">一緒に利用する人と同じ「共有コード」を入れてください。同じコードにした人同士で、リストと合計が合算されます。</p>
+  <div class="row">
+    <button class="primary" id="createRoomBtn" style="flex:1">新しい部屋を作る（招待制）</button>
+  </div>
+  <div class="row">
+    <input id="roomInput" placeholder="共有コード（例：kaimono123）" autocomplete="off" style="flex:1;min-width:180px">
+    <button id="joinBtn">はじめる</button>
+  </div>
+  <p class="note">新しい部屋は、長い鍵つきの招待リンクで共有します。相手には設定（マスコットを押すと出ます）のQRを読み取ってもらってください。</p>
+  <div class="mascot-wrap">
+    <span id="gateMascotBtn" style="position:relative;display:inline-block;cursor:pointer">
+      <svg class="mascot" width="83" height="95" viewBox="0 0 110 120" role="img" aria-label="緑のマスコット"><use href="#mascotShape"/></svg>
+      <span class="bubble">プッシュミー</span>
+    </span>
+  </div>
+  <div id="myRoomsWrap" style="display:none">
+    <h2 style="font-size:17px;margin:14px 0 4px">作った・入った部屋</h2>
+    <div id="myRooms"></div>
+  </div>
+</div>
+
+<div id="sheetBackdrop"></div>
+<div id="settingsSheet">
+  <h2 style="margin-top:0">設定</h2>
+  <!-- The QR is the axis of this sheet: a fixed, centered block whose
+       position nothing else can move. Controls sit in their own centered
+       row below it. -->
+  <div id="qrThumb" style="text-align:center;cursor:pointer">
+    <div id="qrThumbImg" style="display:inline-block"></div>
+    <div class="note" style="margin-top:2px">招待QR</div>
+  </div>
+  <div class="row" style="justify-content:center;gap:18px;flex-wrap:wrap">
+    <label style="font-weight:800">目標
+      <select id="targetGate">
+        <option>1000</option><option>1500</option><option>2000</option>
+        <option selected>3000</option><option>4000</option>
+      </select> 円
+    </label>
+    <label style="font-weight:700;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="memberGate" checked style="width:16px;height:16px;margin:0;flex:none"><span style="line-height:1">会員価格モード</span></label>
+  </div>
+  <p class="note">ここで変えると、買い物画面の設定にも反映されます。招待QRは、最初の画面で入力しているコードの部屋用です。</p>
+  <div class="row"><button id="sheetClose" class="primary" style="flex:1">閉じる</button></div>
+</div>
+
+<div id="shareBackdrop"></div>
+<div id="shareModal">
+  <h2 style="margin-top:0">共有カード</h2>
+  <p class="note" style="margin-top:0">相手のスマホで読み取ると、この部屋に入れます。</p>
+  <div id="qrBig"></div>
+  <div id="shareLinkText"></div>
+  <div class="row" style="justify-content:center">
+    <button id="shareBtn" class="green">共有する</button>
+    <button id="copyLinkBtn">リンクをコピー</button>
+    <button id="shareClose" class="primary">閉じる</button>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <div class="row" style="margin:0 0 12px">
+    <button id="tabList" class="primary" style="flex:1">お買い物カウンター</button>
+    <button id="tabCompare" style="flex:1">価格比較</button>
+  </div>
+  <div id="listView">
+  <header>
+    <div class="headrow">
+      <div class="grow">
+        <div class="total-label">合計（税込）</div>
+        <div class="total"><span id="total">0</span><small> 円</small></div>
+        <div class="remain" id="remain"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:none">
+        <button id="shareMarkBtn" aria-label="共有" style="width:36px;height:36px;border-radius:12px;background:#111;display:flex;align-items:center;justify-content:center;padding:0"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+        <svg class="mascot" id="mascotBtn" width="54" height="63" viewBox="0 0 110 120" role="button" aria-label="設定を開く" style="cursor:pointer"><use href="#mascotShape"/></svg>
+      </div>
+    </div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="row" id="headSettings" style="display:none">
+      <label style="font-weight:800">目標
+        <select id="target">
+          <option>1000</option><option>1500</option><option>2000</option>
+          <option selected>3000</option><option>4000</option>
+        </select> 円
+      </label>
+      <button id="resetBtn">リスト削除</button>
+      <button id="changeRoomBtn">戻る</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>商品を追加</h2>
+    <div class="row">
+      <input id="dictInput" autocomplete="off" placeholder="まとめて音声入力：バナナ 229円 2個" style="flex:1;min-width:160px">
+    </div>
+    <div class="note" style="margin-top:2px">この欄をタップしてキーボードの🎤で読み上げると、下の欄に分かれて入ります</div>
+    <div class="row">
+      <input id="hinmeiInput" autocomplete="off" placeholder="品名（任意）" style="flex:1;min-width:120px">
+    </div>
+    <div class="row">
+      <input id="priceInput" autocomplete="off" type="number" inputmode="numeric" placeholder="税抜価格（値札の大きい数字）" style="flex:1;min-width:160px">
+      <select id="taxInput"><option value="8" selected>食品 8%</option><option value="10">日用品 10%</option></select>
+      <input id="qtyInput" autocomplete="off" type="number" value="1" min="1" style="width:70px">
+    </div>
+    <div class="row">
+      <label style="font-weight:700;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="memberMode" checked style="width:16px;height:16px;margin:0;flex:none"><span style="line-height:1">会員価格モード</span></label>
+    </div>
+    <div class="row">
+      <button id="photoBtn">📷 値札を撮る</button>
+      <input id="photoInput" type="file" accept="image/*" style="display:none">
+      <button id="voiceAddBtn" class="voiceBtn">🎤 音声入力</button>
+      <button class="green" id="addBtn">追加する</button>
+    </div>
+    <div id="voiceNote" class="note"></div>
+    <div id="ocrNote" class="note"></div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="margin-top:0;justify-content:space-between;flex-wrap:wrap">
+      <h2 style="margin:0">リスト</h2>
+      <div id="editBar" class="note" style="margin:0"></div>
+    </div>
+    <div id="list"></div>
+  </section>
+  </div><!-- /listView -->
+
+  <div id="compareView" style="display:none">
+    <section class="card">
+      <div class="row" style="margin-top:0;align-items:center">
+        <h2 style="margin:0;flex:1">どっちがお得？</h2>
+        <button id="cmpHistoryBtn" type="button">履歴</button>
+      </div>
+      <div id="cmpHistory" style="display:none;margin-top:10px"></div>
+      <p class="note" id="cmpNote" style="margin-top:0">🎤ボタンを押して「300円で150グラム」のように言うと、値段と内容量が入ります。100g（100ml）あたりの値段で比べます。</p>
+      <div id="cmpBoxes"></div>
+      <div id="cmpResult" style="font-weight:800;font-size:23px;margin-top:14px;color:#d9480f;background:#ffefe6;border:2px solid #f76707;border-radius:16px;padding:10px 14px;display:none"></div>
+      <div class="row">
+        <button id="cmpAdd" class="green">＋ 商品を追加</button>
+        <button id="cmpClear">入力を消す</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// TODO: 自分のSupabaseプロジェクトのURLとpublishableキー（anon key）を入れてください。
+// 手順はREADME.mdを見てください。
+const SUPABASE_URL = "https://YOUR-PROJECT-REF.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let room = new URLSearchParams(location.search).get("room")
+        || localStorage.getItem("room_code") || "";
+let items = [];
+
+const incl = it => Math.floor(it.price_excl * (100 + it.tax_rate) / 100) * it.qty;
+
+function render() {
+  const total = items.reduce((s, it) => s + incl(it), 0);
+  const target = Number(document.getElementById("target").value);
+  document.getElementById("total").textContent = total.toLocaleString();
+  document.getElementById("remain").textContent =
+    total >= target ? `🎉 ${target.toLocaleString()}円 到達！` :
+    `あと ${(target - total).toLocaleString()}円 で ${target.toLocaleString()}円`;
+  document.getElementById("barFill").style.width = Math.min(100, total / target * 100) + "%";
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  for (const it of items) {
+    const div = document.createElement("div");
+    div.className = "item" + (it.id === selectedId ? " sel" : "");
+    div.innerHTML = `<span class="nm"></span><span class="pr"></span>`;
+    div.querySelector(".nm").textContent = it.name || "（品名なし）";
+    // Price label: unit price x qty = line total. (The old label showed the
+    // line total followed by "x qty", which read as total x qty.)
+    const unitIncl = Math.floor(it.price_excl * (100 + it.tax_rate) / 100);
+    const inclLabel = it.qty > 1
+      ? `税込 ${unitIncl.toLocaleString()}円 ×${it.qty} ＝ ${incl(it).toLocaleString()}円`
+      : `税込 ${incl(it).toLocaleString()}円`;
+    // Tax-excluded unit price shown small before the tax-included label,
+    // as in his design photo: 抜299　税込 322円
+    div.querySelector(".pr").innerHTML =
+      `<span class="nuki">抜${it.price_excl.toLocaleString()}</span>` + inclLabel;
+    div.onclick = () => { selectedId = (selectedId === it.id) ? null : it.id; render(); };
+    list.appendChild(div);
+  }
+  renderEditBar();
+}
+
+let selectedId = null;
+function renderEditBar() {
+  const bar = document.getElementById("editBar");
+  const it = items.find(x => x.id === selectedId);
+  if (!it) { selectedId = null; bar.textContent = "商品をタップすると編集できます"; return; }
+  bar.textContent = "";
+  const after = res => { if (res && res.error) alert("うまく処理できませんでした。通信を確認して、もう一度押してください。"); else load(); };
+  const mk = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = fn; bar.appendChild(b); };
+  const qty = document.createElement("span");
+  qty.style.fontWeight = "800"; qty.style.marginLeft = "5px"; qty.textContent = `×${it.qty}`;
+  mk("−", async () => {
+    if (it.qty <= 1) { selectedId = null; after(await sb.from("items").delete().eq("id", it.id)); }
+    else after(await sb.from("items").update({qty: it.qty - 1}).eq("id", it.id));
+  });
+  bar.appendChild(qty);
+  mk("＋", async () => { after(await sb.from("items").update({qty: it.qty + 1}).eq("id", it.id)); });
+  mk("削除", async () => { selectedId = null; after(await sb.from("items").delete().eq("id", it.id)); });
+}
+
+async function load() {
+  const { data } = await sb.from("items").select("*").eq("room_code", room).order("created_at");
+  items = data || []; render();
+}
+
+function subscribe() {
+  sb.channel("room-" + room)
+    .on("postgres_changes", { event: "*", schema: "public", table: "items", filter: "room_code=eq." + room }, load)
+    .subscribe();
+}
+
+// Rooms created or entered on this device are remembered, so a room can
+// be re-opened and re-shared at any later time. (Field report 2026-12-08:
+// a room created in advance became unrecoverable after leaving it — the
+// token existed only in the gate input, and 戻る erased room_code.)
+function myRooms() { try { return JSON.parse(localStorage.getItem("my_rooms") || "[]"); } catch (e) { return []; } }
+function rememberRoom(code) {
+  if (!code) return;
+  const list = myRooms().filter(r => r.code !== code);
+  list.unshift({ code, ts: Date.now() });
+  localStorage.setItem("my_rooms", JSON.stringify(list.slice(0, 10)));
+  renderMyRooms();
+}
+function renderMyRooms() {
+  const wrap = document.getElementById("myRoomsWrap");
+  const box = document.getElementById("myRooms");
+  if (!wrap || !box) return;
+  const list = myRooms();
+  wrap.style.display = list.length ? "" : "none";
+  box.innerHTML = "";
+  for (const r of list) {
+    const d = new Date(r.ts);
+    const row = document.createElement("div");
+    row.className = "row";
+    const label = document.createElement("span");
+    label.style.cssText = "flex:1;font-weight:700;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    label.textContent = `${d.getMonth() + 1}/${d.getDate()} の部屋`;
+    const openB = document.createElement("button");
+    openB.textContent = "開く";
+    openB.onclick = () => enterRoom(r.code);
+    const shareB = document.createElement("button");
+    shareB.textContent = "共有";
+    shareB.onclick = () => openShareFor(r.code);
+    row.append(label, openB, shareB);
+    box.appendChild(row);
+  }
+}
+
+function enterRoom(code) {
+  room = code.trim(); if (!room) return;
+  localStorage.setItem("room_code", room);
+  rememberRoom(room);
+  document.getElementById("roomGate").style.display = "none";
+  document.getElementById("app").style.display = "";
+  load(); subscribe();
+}
+
+document.getElementById("joinBtn").onclick = () => enterRoom(document.getElementById("roomInput").value);
+
+// Mascot in the header works as the settings button: tap to show/hide the
+// target / reset / back row.
+document.getElementById("mascotBtn").onclick = () => {
+  const el = document.getElementById("headSettings");
+  el.style.display = el.style.display === "none" ? "" : "none";
+};
+// Share mark above the mascot: opens the settings sheet (big invite QR
+// for the room in use) directly from the shopping screen — no going back
+// to the gate. openSheet redraws the QR for the current room on open.
+document.getElementById("shareMarkBtn").onclick = () => openSheet();
+
+// Gate mascot (with the プッシュミー bubble) opens the settings sheet from the bottom.
+// The sheet's target / member-mode controls stay in sync with the shopping screen.
+const sheetEl = document.getElementById("settingsSheet");
+const sheetBg = document.getElementById("sheetBackdrop");
+function openSheet() { sheetEl.classList.add("open"); sheetBg.classList.add("open"); }
+function closeSheet() { sheetEl.classList.remove("open"); sheetBg.classList.remove("open"); }
+document.getElementById("gateMascotBtn").onclick = openSheet;
+document.getElementById("sheetClose").onclick = closeSheet;
+sheetBg.onclick = closeSheet;
+document.getElementById("targetGate").onchange = e => {
+  document.getElementById("target").value = e.target.value; render();
+};
+document.getElementById("target").addEventListener("change", e => {
+  document.getElementById("targetGate").value = e.target.value;
+});
+document.getElementById("memberGate").onchange = e => {
+  document.getElementById("memberMode").checked = e.target.checked;
+};
+document.getElementById("memberMode").addEventListener("change", e => {
+  document.getElementById("memberGate").checked = e.target.checked;
+});
+
+// Invite-style rooms: the real key is a long random token carried in the URL.
+function shareUrl() {
+  const code = (document.getElementById("roomInput").value || "").trim() || room;
+  return code ? location.origin + location.pathname + "?room=" + encodeURIComponent(code) : "";
+}
+function drawQR(el, url, cell) {
+  el.innerHTML = "";
+  if (!url) { el.textContent = "コード未設定"; return; }
+  if (window.qrcode) {
+    try {
+      const qr = qrcode(0, "M");
+      qr.addData(url); qr.make();
+      el.innerHTML = qr.createSvgTag({ cellSize: cell, margin: 2, scalable: true });
+      return;
+    } catch (e) {}
+  }
+  el.textContent = url;
+}
+const _openSheet = openSheet;
+openSheet = function () {
+  drawQR(document.getElementById("qrThumbImg"), shareUrl(), 3);
+  _openSheet();
+};
+document.getElementById("gateMascotBtn").onclick = openSheet;
+
+document.getElementById("createRoomBtn").onclick = () => {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  const buf = new Uint8Array(22);
+  crypto.getRandomValues(buf);
+  const token = Array.from(buf, b => chars[b % chars.length]).join("");
+  document.getElementById("roomInput").value = token;
+  rememberRoom(token);
+  openSheet();
+};
+
+const shareModal = document.getElementById("shareModal");
+const shareBg = document.getElementById("shareBackdrop");
+let shareCode = "";
+function urlFor(code) { return code ? location.origin + location.pathname + "?room=" + encodeURIComponent(code) : ""; }
+function showShare(url) {
+  drawQR(document.getElementById("qrBig"), url, 6);
+  document.getElementById("shareLinkText").textContent = url;
+  shareModal.classList.add("open"); shareBg.classList.add("open");
+}
+function openShare() {
+  shareCode = (document.getElementById("roomInput").value || "").trim() || room;
+  showShare(shareUrl());
+}
+function openShareFor(code) { shareCode = code; showShare(urlFor(code)); }
+function closeShare() { shareModal.classList.remove("open"); shareBg.classList.remove("open"); }
+document.getElementById("shareClose").onclick = closeShare;
+shareBg.onclick = closeShare;
+document.getElementById("shareBtn").onclick = async () => {
+  const url = urlFor(shareCode) || shareUrl();
+  if (navigator.share) {
+    try { await navigator.share({ title: "お買い物カウンター", text: "一緒に使うお買い物リストです。このリンクから入ってください。", url }); } catch (e) {}
+  } else {
+    try { await navigator.clipboard.writeText(url); alert("リンクをコピーしました"); } catch (e) {}
+  }
+};
+document.getElementById("copyLinkBtn").onclick = async ev => {
+  try { await navigator.clipboard.writeText(urlFor(shareCode) || shareUrl()); ev.target.textContent = "コピーしました"; }
+  catch (e) { ev.target.textContent = "コピーできませんでした"; }
+  setTimeout(() => { ev.target.textContent = "リンクをコピー"; }, 1500);
+};
+// Tapping the QR in the settings sheet opens the OS share sheet directly
+// (the QR itself is the share button; no separate buttons, no copy step).
+document.getElementById("qrThumb").onclick = async () => {
+  const url = shareUrl();
+  if (!url) return;
+  if (navigator.share) {
+    try { await navigator.share({ title: "お買い物カウンター", text: "一緒に使うお買い物リストです。このリンクから入ってください。", url }); } catch (e) {}
+  } else {
+    try { await navigator.clipboard.writeText(url); alert("リンクをコピーしました"); } catch (e) {}
+  }
+};
+
+// Swipe from the right edge towards the left = reload (one-thumb use while walking).
+let swipeX = null, swipeY = null;
+document.addEventListener("touchstart", e => {
+  const t = e.touches[0];
+  swipeX = (window.innerWidth - t.clientX <= 28) ? t.clientX : null;
+  swipeY = t.clientY;
+}, { passive: true });
+document.addEventListener("touchmove", e => {
+  if (swipeX === null) return;
+  const t = e.touches[0];
+  const dx = swipeX - t.clientX, dy = Math.abs(t.clientY - swipeY);
+  if (dx > 70 && dy < 40) { swipeX = null; location.reload(); }
+}, { passive: true });
+document.addEventListener("touchend", () => { swipeX = null; }, { passive: true });
+document.getElementById("changeRoomBtn").onclick = () => { localStorage.removeItem("room_code"); location.href = location.pathname; };
+document.getElementById("target").onchange = render;
+document.getElementById("resetBtn").onclick = async () => {
+  if (confirm("このコードのリストを全部消しますか？（同じコードを使っている全員の画面からも消えます）"))
+    await sb.from("items").delete().eq("room_code", room);
+};
+document.getElementById("addBtn").onclick = async () => {
+  const price = Number(document.getElementById("priceInput").value);
+  if (!price || price <= 0) { alert("税抜価格を入れてください"); return; }
+  await sb.from("items").insert({
+    room_code: room,
+    name: document.getElementById("hinmeiInput").value.trim(),
+    price_excl: price,
+    tax_rate: Number(document.getElementById("taxInput").value),
+    qty: Math.max(1, Number(document.getElementById("qtyInput").value) || 1)
+  });
+  document.getElementById("hinmeiInput").value = "";
+  document.getElementById("priceInput").value = "";
+  document.getElementById("dictInput").value = "";
+  formSource = null;
+};
+
+// ---- Voice input for the add-item form ----
+// Say e.g. 「バナナ 229円」 / 「牛乳 300円 2個」: fills name, price (tax-excl) and qty.
+function listParseSpeech(text) {
+  // Dictation often writes numbers as full-width digits or kanji
+  // (３個 / 三個 / 二百円); normalise both to half-width digits first.
+  let t = text.replace(/,/g, "")
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const kd = { "一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9 };
+  const km = { "十":10,"百":100,"千":1000 };
+  t = t.replace(/([一二三四五六七八九十百千]+)(円|個|箇|ヶ|本|枚|パック|袋|箱|缶|束|こ|子)/g,
+    (m0, num, unit) => {
+      let total = 0, cur = 0;
+      for (const ch of num) {
+        if (kd[ch]) cur = kd[ch];
+        else if (km[ch]) { total += (cur || 1) * km[ch]; cur = 0; }
+      }
+      return (total + cur) + unit;
+    });
+  let price = null, qty = null;
+  const pm = t.match(/(\d+)\s*円/);
+  if (pm) price = Number(pm[1]);
+  const qm = t.match(/(\d+)\s*(個|箇|ヶ|本|枚|パック|袋|箱|缶|束|つ|こ|子)/);
+  if (qm) qty = Number(qm[1]);
+  if (price === null) {
+    // Do not reuse the quantity's number as the price ("バナナ 2個" has no price).
+    const t2 = qm ? t.replace(qm[0], "") : t;
+    const nums = t2.match(/\d+/g);
+    if (nums && nums.length) price = Number(nums[nums.length - 1]);
+  }
+  let name = t
+    .replace(/\d+\s*円/, "")
+    .replace(/\d+\s*(個|箇|ヶ|本|枚|パック|袋|箱|缶|束|つ|こ|子)/, "")
+    .replace(/[、。・!！?？「」『』【】]/g, "")
+    .replace(/[\s　]+/g, " ")
+    .trim();
+  return { name, price, qty };
+}
+// Toggle-style voice button: tap to start, the label turns into 「録音停止」
+// while listening, tap again to stop at your own timing (~20s safety cap).
+// Stability rules (fixed after the "works once, then not again" report):
+//  - every session (and every auto-restart) uses a FRESH recognition object
+//  - each session has an ID; events from an old session are ignored, so a
+//    late onend from the previous session cannot kill the next one
+//  - only ONE voice session runs at a time across all buttons
+//  - restarts wait 250ms (iOS needs the mic session released first)
+//  - real error codes are shown in the message so failures can be diagnosed
+// Voice GATE model, single-session edition (2026-12-08): each tap starts
+// exactly ONE recognition session — no automatic restarts, so the app can
+// never churn Apple's speech service. The tapped field is the gate (speech
+// target); while listening, its button is the mute switch. Speech applies
+// only to the armed, unmuted field. Error messages stay factual: no
+// guessed causes in user-facing copy.
+const voiceGate = (() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const entries = [];
+  let target = null, muted = false, listening = false, rec = null;
+  function refreshLabels() {
+    for (const e of entries) {
+      if (e === target && listening) e.btn.textContent = muted ? "ミュート中" : "ミュート";
+      else e.btn.textContent = "🎤 音声入力";
+    }
+  }
+  function note(msg) { if (target) target.onText(null, msg); }
+  function startOne() {
+    if (!SR || listening) return;
+    try { rec = new SR(); } catch (e) { note("音声入力を開始できませんでした。"); return; }
+    rec.lang = "ja-JP"; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.continuous = false;
+    listening = true; refreshLabels();
+    rec.onresult = ev => {
+      if (!muted && target) target.onText(ev.results[ev.results.length - 1][0].transcript, null);
+    };
+    rec.onerror = ev => {
+      if (ev.error === "no-speech") note("聞き取れませんでした。もう一度ボタンを押して話してください。");
+      else if (ev.error !== "aborted") note("うまく聞き取れませんでした（" + ev.error + "）。");
+    };
+    rec.onend = () => { listening = false; rec = null; refreshLabels(); };
+    try { rec.start(); } catch (e) { listening = false; refreshLabels(); }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && rec) { try { rec.stop(); } catch (e) {} }
+  });
+  function register(btn, onText) {
+    const entry = { btn, onText };
+    entries.push(entry);
+    btn.onclick = () => {
+      if (!SR) { onText(null, "このブラウザでは音声入力が使えません。手で入れてください。"); return; }
+      if (target === entry && listening) { muted = !muted; refreshLabels(); return; }
+      if (listening) { try { rec.stop(); } catch (e) {} return; } // tap again to start on the new field
+      target = entry; muted = false;
+      startOne();
+    };
+  }
+  return { register };
+})();
+function registerVoiceButton(btn, onText) { voiceGate.register(btn, onText); }
+registerVoiceButton(
+  document.getElementById("voiceAddBtn"),
+  (text, errMsg) => {
+    const note = document.getElementById("voiceNote");
+    if (errMsg) { note.textContent = errMsg; return; }
+    clearFormFor("voice");
+    note.textContent = "聞き取り：" + text;
+    const r = listParseSpeech(text);
+    if (r.name) document.getElementById("hinmeiInput").value = r.name;
+    if (r.price !== null) document.getElementById("priceInput").value = r.price;
+    if (r.qty !== null) document.getElementById("qtyInput").value = r.qty;
+  }
+);
+// One input channel at a time: when a different channel (dictation field /
+// voice / photo) provides input, the form is cleared first and only that
+// channel's values are placed. Values from different channels must never
+// mix in one form. (Field report 2026-12-08: a dictated banana stayed in
+// the name/qty fields and the dictation field itself, while a photo then
+// overwrote only the price with a butter's price.)
+let formSource = null;
+function clearFormFor(source) {
+  if (formSource === source) return;
+  formSource = source;
+  document.getElementById("hinmeiInput").value = "";
+  document.getElementById("priceInput").value = "";
+  document.getElementById("qtyInput").value = 1;
+  if (source !== "dict") document.getElementById("dictInput").value = "";
+  document.getElementById("voiceNote").textContent = "";
+  document.getElementById("ocrNote").textContent = "";
+}
+// Primary input path: iOS keyboard dictation into one field, parsed into
+// name/price/qty by the same parser as speech. (Web Speech on iOS Safari
+// has documented repeat-session bugs; keyboard dictation does not use it.)
+// Same rule as the compare boxes: dictating replaces the previous text.
+document.getElementById("dictInput").addEventListener("focus", ev => ev.target.select());
+document.getElementById("dictInput").addEventListener("input", ev => {
+  const text = ev.target.value.trim();
+  if (!text) return;
+  clearFormFor("dict");
+  const r = listParseSpeech(text);
+  if (r.name) document.getElementById("hinmeiInput").value = r.name;
+  if (r.price !== null) document.getElementById("priceInput").value = r.price;
+  if (r.qty !== null) document.getElementById("qtyInput").value = r.qty;
+  document.getElementById("voiceNote").textContent = "読み取り：" + text;
+});
+
+// Photo OCR (experimental): reads digits from the tag photo, puts the largest
+// number into the price field as a candidate. Always confirm before adding.
+const photoInput = document.getElementById("photoInput");
+document.getElementById("photoBtn").onclick = () => photoInput.click();
+photoInput.onchange = async () => {
+  const file = photoInput.files[0]; if (!file) return;
+  const note = document.getElementById("ocrNote");
+  note.textContent = "読み取り中…";
+  try {
+    // Preprocess for OCR: scale to ~1600px wide, grayscale + contrast stretch,
+    // white padding. Raw phone photos OCR poorly without this.
+    const bmp = await createImageBitmap(file);
+    const scale = 1600 / bmp.width;
+    const cw = 1600, ch = Math.round(bmp.height * scale);
+    const cv = document.createElement("canvas"); cv.width = cw + 40; cv.height = ch + 40;
+    const cx = cv.getContext("2d");
+    cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+    cx.drawImage(bmp, 20, 20, cw, ch);
+    const img = cx.getImageData(0, 0, cv.width, cv.height);
+    const d = img.data; let mn = 255, mx = 0;
+    const gray = new Uint8Array(cv.width * cv.height);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      const g = Math.round(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114);
+      gray[p] = g; if (g < mn) mn = g; if (g > mx) mx = g;
+    }
+    const range = Math.max(1, mx - mn);
+    const stretched = new Uint8Array(gray.length);
+    for (let p = 0; p < gray.length; p++) stretched[p] = Math.round((gray[p] - mn) * 255 / range);
+    // OCR input is the contrast-stretched GRAYSCALE image. Measured on a
+    // real yellow member tag (2026-12-11, Neosoft 299/385): the previous
+    // Otsu-binarized input plus barcode masking erased the general
+    // tax-included price and the boxed member digits never read, so the
+    // general price won and member mode did nothing. Grayscale read both
+    // tax-included prices (322.80 / 415.80) and the general price.
+    // Barcode numbers are kept out of the candidates by the extraction
+    // guards below (barcode lines and 6+-digit lines never count); the
+    // old paint-out mask over-triggered on real tags and erased tag
+    // content, so it was removed on the same measurement.
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      d[i] = d[i + 1] = d[i + 2] = stretched[p];
+    }
+    cx.putImageData(img, 0, 0);
+    const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+    // Price reading only (product-name reading was removed after the field
+    // test). The standard price-tag setup is digits-only recognition, and
+    // the worker is created ONCE and reused: the old code built a new
+    // worker and loaded the Japanese+English models for every photo,
+    // which was most of the ~1 minute wait, then threw it away.
+    if (!window._ocrWorker) {
+      window._ocrWorker = await Tesseract.createWorker("eng");
+      await window._ocrWorker.setParameters({
+        tessedit_pageseg_mode: "6",
+        tessedit_char_whitelist: "0123456789.,"
+      });
+    }
+    const { data } = await window._ocrWorker.recognize(blob);
+    // Price extraction for Nishitetsu fresh-food labels, from the 2026-12-08
+    // field video: the old "largest number" rule picked 1330 out of the JAN
+    // barcode digits and turned the tax-included 626.40 into 62640. Rules:
+    //  - ignore lines containing a long digit run (barcode / JAN lines)
+    //  - ignore decimal numbers entirely (they are the tax-included price)
+    //  - integers 10..9999 only; prefer a number on a line with \u5186 or \u672c\u4f53,
+    //    otherwise the largest remaining integer (the big printed price).
+    // Extraction follows the standard receipt-parser conventions:
+    // amounts must be anchored to a currency/label context (bare digit
+    // strings such as barcode fragments never count), barcode lines are
+    // excluded, and "largest amount" is only the fallback.
+    // Cross-check specific to these labels: the tax-included price
+    // (printed with decimals) equals the tax-excluded price x 1.08
+    // (or x 1.10). A pair satisfying the relation confirms the price.
+    const isBarcodeLine = line => /\d{8,}/.test(line.replace(/[ ,]/g, ""));
+    const decimals = [], integers = [];
+    for (const line of data.text.split(/\n/)) {
+      if (isBarcodeLine(line)) continue;
+      for (const m of line.matchAll(/\d[\d,]*[.,]\d{2}\b/g)) decimals.push(Number(m[0].replace(/,/g, "")));
+      const cleaned = line.replace(/\d[\d,]*[.,]\d{2}\b/g, " ");
+      for (const m of cleaned.matchAll(/\d[\d,]{1,3}/g)) { const n = Number(m[0].replace(/,/g, "")); if (n >= 10 && n <= 9999) integers.push(n); }
+    }
+    // If several pairs confirm (yellow tags print member and general
+    // prices), member mode takes the smaller confirmed price.
+    const confirmed = new Set();
+    for (const n of integers) for (const dec of decimals) {
+      if (Math.abs(n * 1.08 - dec) <= 1 || Math.abs(n * 1.10 - dec) <= 1) confirmed.add(n);
+    }
+    // The big boxed price digits can fail OCR entirely when they touch
+    // the price frame (measured 2026-12-11: red 299 in its frame never
+    // read, while 322.80 below it read cleanly). So also derive the
+    // tax-excluded candidate from each read tax-included decimal, at the
+    // form's selected tax rate: 322.80 / 1.08 -> 299.
+    const rate = Number(document.getElementById("taxInput").value) === 10 ? 1.10 : 1.08;
+    for (const dec of decimals) {
+      const derived = Math.round(dec / rate);
+      if (derived >= 10 && derived <= 9999 && Math.abs(derived * rate - dec) <= 1) confirmed.add(derived);
+    }
+    let priceCand = null;
+    if (confirmed.size) {
+      const arr = [...confirmed];
+      priceCand = document.getElementById("memberMode").checked ? Math.min(...arr) : Math.max(...arr);
+    }
+    if (priceCand === null) {
+      const intsFromLine = line => {
+        if (isBarcodeLine(line)) return null;
+        // A barcode split across two OCR lines leaks fragments (e.g.
+        // "2 131330" / "005804"); lines carrying 6+ digits in total are
+        // not price lines, so the fallback ignores them. (The tax-pair
+        // check above does not need this guard: fragments do not pair.)
+        if (line.replace(/\D/g, "").length >= 6) return null;
+        const cleaned = line.replace(/\d[\d,]*[.,]\d{2}\b/g, " ");
+        const ns = (cleaned.match(/\d[\d,]{1,3}/g) || []).map(s => Number(s.replace(/,/g, ""))).filter(n => n >= 10 && n <= 9999);
+        return ns.length ? Math.max(...ns) : null;
+      };
+      const ocrLines = data.text.split(/\n/);
+      for (const line of ocrLines) { if (/\u5186|\u672c\u4f53/.test(line)) { const v = intsFromLine(line); if (v !== null && (priceCand === null || v > priceCand)) priceCand = v; } }
+      if (priceCand === null) for (const line of ocrLines) { const v = intsFromLine(line); if (v !== null && (priceCand === null || v > priceCand)) priceCand = v; }
+    }
+    const nums = priceCand === null ? [] : [priceCand];
+    // Product-name reading was removed (2026-12-08 field test): Tesseract's
+    // Japanese OCR produced text that is not valid Japanese and presented
+    // it as a product name. Garbage is worse than nothing. For names, use
+    // the iPhone's own text recognition (copy from the photo) and paste
+    // into the dictation field instead.
+    if (nums.length) {
+      const cand = Math.max(...nums);
+      clearFormFor("photo");
+      document.getElementById("priceInput").value = cand;
+      note.textContent = `候補：税抜 ${cand}円 を入れました。値札と合っているか確認してから「追加する」を押してください。品名は、写真の文字をコピーして「まとめて音声入力」に貼ると正確に入ります。`;
+    } else {
+      note.textContent = "数字が読み取れませんでした。価格を手で入れてください。";
+    }
+  } catch (e) {
+    note.textContent = "読み取りに失敗しました。価格を手で入れてください。";
+  }
+  photoInput.value = "";
+};
+
+// ---- Tabs ----
+const tabList = document.getElementById("tabList");
+const tabCompare = document.getElementById("tabCompare");
+function showTab(which) {
+  document.getElementById("listView").style.display = which === "list" ? "" : "none";
+  document.getElementById("compareView").style.display = which === "compare" ? "" : "none";
+  tabList.className = which === "list" ? "primary" : "";
+  tabCompare.className = which === "compare" ? "primary" : "";
+}
+tabList.onclick = () => showTab("list");
+tabCompare.onclick = () => showTab("compare");
+
+// ---- Price comparison (dynamic boxes: A, B, C, D, E) ----
+// Unit is not chosen by hand: voice input sets it (kg→g, L→ml are normalised).
+const CMP_LETTERS = ["A", "B", "C", "D", "E"];
+const cmpState = [];   // per box: { unit: "g" | "ml" | "個" }
+const cmpBoxesEl = document.getElementById("cmpBoxes");
+
+function cmpAddBox() {
+  if (cmpState.length >= CMP_LETTERS.length) return;
+  const i = cmpState.length;
+  const letter = CMP_LETTERS[i];
+  cmpState.push({ unit: "g", source: null });
+  const box = document.createElement("div");
+  box.className = "cmpbox";
+  box.innerHTML = `
+    <div class="row" style="margin-top:0">
+      <div style="font-weight:800;flex:1">商品${letter}</div>
+      <button type="button" class="voiceBtn" data-voice>🎤 音声入力</button>
+    </div>
+    <div class="row">
+      <input type="text" autocomplete="off" placeholder="まとめて音声入力：300円で150グラム" style="flex:1;min-width:140px" data-dict>
+    </div>
+    <div class="row">
+      <input type="number" autocomplete="off" inputmode="numeric" placeholder="値段（円）" style="flex:1;min-width:110px" data-price>
+      <input type="number" autocomplete="off" inputmode="decimal" placeholder="内容量" style="width:100px" data-amount>
+    </div>
+    <div class="note" data-heard></div>
+    <div class="cmpunit" data-unitprice></div>`;
+  cmpBoxesEl.appendChild(box);
+  // Same one-channel rule as the add form: a different input channel
+  // (dictation field / voice / manual) clears the box before applying.
+  const clearBoxFor = source => {
+    if (cmpState[i].source === source) return;
+    cmpState[i].source = source;
+    box.querySelector("[data-price]").value = "";
+    box.querySelector("[data-amount]").value = "";
+    cmpState[i].unit = "g";
+    if (source !== "dict") box.querySelector("[data-dict]").value = "";
+    box.querySelector("[data-heard]").textContent = "";
+  };
+  box.querySelector("[data-price]").addEventListener("input", () => { cmpState[i].source = "manual"; cmpCalc(); });
+  box.querySelector("[data-amount]").addEventListener("input", () => { cmpState[i].source = "manual"; cmpCalc(); });
+  // When a box's entry is complete (price and amount both read), move the
+  // cursor to the next box's dictation field so the next product can be
+  // dictated right away. A short pause after the last input counts as
+  // "finished"; Enter moves immediately.
+  let advanceTimer = null;
+  const scheduleAdvance = complete => {
+    clearTimeout(advanceTimer);
+    if (!complete) return;
+    advanceTimer = setTimeout(() => {
+      const dict = box.querySelector("[data-dict]");
+      if (document.activeElement === dict) cmpFocusNext(i);
+    }, 900);
+  };
+  // Dictating into a field replaces its previous text: select it all on
+  // focus so the next dictation starts fresh instead of appending.
+  box.querySelector("[data-dict]").addEventListener("focus", ev => ev.target.select());
+  box.querySelector("[data-dict]").addEventListener("keydown", ev => {
+    if (ev.key === "Enter") { ev.preventDefault(); clearTimeout(advanceTimer); cmpFocusNext(i); }
+  });
+  box.querySelector("[data-dict]").addEventListener("input", ev => {
+    const text = ev.target.value.trim();
+    if (!text) { scheduleAdvance(false); return; }
+    clearBoxFor("dict");
+    const r = cmpParseSpeech(text);
+    if (r.price !== null) box.querySelector("[data-price]").value = r.price;
+    if (r.amount !== null) box.querySelector("[data-amount]").value = r.amount;
+    if (r.unit) cmpState[i].unit = r.unit;
+    box.querySelector("[data-heard]").textContent = "読み取り：" + text;
+    cmpCalc();
+    scheduleAdvance(r.price !== null && r.amount !== null);
+  });
+  const vbtn = box.querySelector("[data-voice]");
+  registerVoiceButton(vbtn, (text, errMsg) => {
+    const heard = box.querySelector("[data-heard]");
+    if (errMsg) { heard.textContent = errMsg; return; }
+    clearBoxFor("voice");
+    heard.textContent = "聞き取り：" + text;
+    const r = cmpParseSpeech(text);
+    if (r.price !== null) box.querySelector("[data-price]").value = r.price;
+    if (r.amount !== null) box.querySelector("[data-amount]").value = r.amount;
+    if (r.unit) cmpState[i].unit = r.unit;
+    cmpCalc();
+    if (r.price !== null && r.amount !== null) cmpFocusNext(i);
+  });
+  document.getElementById("cmpAdd").style.display = cmpState.length >= CMP_LETTERS.length ? "none" : "";
+}
+function cmpBox(i) { return cmpBoxesEl.children[i]; }
+function cmpFocusNext(i) {
+  const next = cmpBoxesEl.children[i + 1];
+  if (next) next.querySelector("[data-dict]").focus();
+}
+function cmpValues(i) {
+  const box = cmpBox(i);
+  const price = Number(box.querySelector("[data-price]").value);
+  const amount = Number(box.querySelector("[data-amount]").value);
+  const unit = cmpState[i].unit;
+  if (!price || !amount) return null;
+  const per = (unit === "g" || unit === "ml") ? price / amount * 100 : price / amount;
+  const perLabel = (unit === "g" || unit === "ml") ? `100${unit}あたり` : `1${unit}あたり`;
+  return { price, amount, unit, per, perLabel };
+}
+// Comparison history: settled comparisons are kept on this device
+// (localStorage, newest first, up to 50) and shown from the 履歴 button
+// at the top of the compare tab.
+const CMP_HISTORY_KEY = "cmp_history";
+let cmpSaveTimer = null;
+function cmpLoadHistory() {
+  try { return JSON.parse(localStorage.getItem(CMP_HISTORY_KEY)) || []; } catch (e) { return []; }
+}
+function cmpScheduleSave(items, verdict) {
+  clearTimeout(cmpSaveTimer);
+  cmpSaveTimer = setTimeout(() => {
+    const hist = cmpLoadHistory();
+    if (hist.length && JSON.stringify(hist[0].items) === JSON.stringify(items)) return;
+    hist.unshift({ ts: Date.now(), items, verdict });
+    try { localStorage.setItem(CMP_HISTORY_KEY, JSON.stringify(hist.slice(0, 50))); } catch (e) {}
+  }, 2500);
+}
+function cmpRenderHistory() {
+  const el = document.getElementById("cmpHistory");
+  const hist = cmpLoadHistory();
+  if (!hist.length) { el.innerHTML = '<p class="note" style="margin:0">まだ履歴がありません</p>'; return; }
+  el.innerHTML = hist.map(h => {
+    const d = new Date(h.ts);
+    const when = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const items = h.items.map(v => `商品${v.letter} ${v.price}円/${v.amount}${v.unit}（${v.perLabel.replace("あたり", "@")}約${v.per}円）`).join("<br>");
+    return `<div style="border:2px solid var(--line);border-radius:14px;padding:8px 11px;margin-top:8px;background:#fff">
+      <div class="note" style="margin:0">${when}</div>
+      <div style="font-weight:700;font-size:14px">${items}</div>
+      <div style="font-weight:800;color:#d9480f">${h.verdict}</div>
+    </div>`;
+  }).join("");
+}
+document.getElementById("cmpHistoryBtn").onclick = () => {
+  const el = document.getElementById("cmpHistory");
+  const open = el.style.display === "none";
+  el.style.display = open ? "" : "none";
+  if (open) cmpRenderHistory();
+};
+function cmpCalc() {
+  const fmt = n => (Math.round(n * 10) / 10).toLocaleString();
+  const vals = cmpState.map((_, i) => cmpValues(i));
+  vals.forEach((v, i) => {
+    cmpBox(i).querySelector("[data-unitprice]").textContent = v ? `${v.perLabel} 約${fmt(v.per)}円` : "";
+  });
+  const result = document.getElementById("cmpResult");
+  const filled = vals.map((v, i) => v && { ...v, i }).filter(Boolean);
+  if (filled.length < 2) { result.textContent = ""; result.style.display = "none"; return; }
+  result.style.display = "";
+  const groups = {};
+  for (const v of filled) (groups[v.unit] = groups[v.unit] || []).push(v);
+  const best = Object.values(groups).sort((x, y) => y.length - x.length)[0];
+  if (best.length < 2) {
+    result.textContent = "単位の種類が違うので比べられません（重さ同士、容量同士、個数同士にしてください）";
+    return;
+  }
+  const sorted = [...best].sort((x, y) => x.per - y.per);
+  const cheap = sorted[0], second = sorted[1];
+  const histItems = filled.map(v => ({
+    letter: CMP_LETTERS[v.i], price: v.price, amount: v.amount,
+    unit: v.unit, perLabel: v.perLabel, per: fmt(v.per),
+  }));
+  if (Math.abs(cheap.per - second.per) < 0.05) {
+    result.textContent = `${cheap.perLabel}の値段は、ほぼ同じです`;
+    cmpScheduleSave(histItems, result.textContent);
+    return;
+  }
+  const diff = second.per - cheap.per;
+  const pct = Math.round(diff / second.per * 100);
+  result.innerHTML = `🏆 商品${CMP_LETTERS[cheap.i]} がお得！（約${pct}%お得）<br><span style="font-size:20px">${cheap.perLabel} 約${fmt(diff)}円 安い</span>`;
+  cmpScheduleSave(histItems, `🏆 商品${CMP_LETTERS[cheap.i]} がお得！（約${pct}%お得） ${cheap.perLabel} 約${fmt(diff)}円 安い`);
+}
+document.getElementById("cmpAdd").onclick = cmpAddBox;
+document.getElementById("cmpClear").onclick = () => {
+  cmpState.length = 0;
+  cmpBoxesEl.innerHTML = "";
+  cmpAddBox(); cmpAddBox();
+  const r = document.getElementById("cmpResult");
+  r.textContent = ""; r.style.display = "none";
+};
+
+// ---- Voice input for the comparison boxes ----
+// Say e.g. 「300円で150グラム」 / 「400円 1.5リットル」 / 「500円で6個」.
+function cmpParseSpeech(text) {
+  // Same dictation numeral forms as the list parser: full-width digits and
+  // kanji numerals (３個 / 三個), plus 個 misheard as こ / 子.
+  let t = text.replace(/,/g, "").replace(/[\s　]/g, "")
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const kd = { "一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9 };
+  const km = { "十":10,"百":100,"千":1000 };
+  t = t.replace(/([一二三四五六七八九十百千]+)(円|キログラム|キロ|グラム|ミリリットル|リットル|個|箇|ヶ|本|枚|パック|袋|箱|こ|子)/g,
+    (m0, num, unit) => {
+      let total = 0, cur = 0;
+      for (const ch of num) {
+        if (kd[ch]) cur = kd[ch];
+        else if (km[ch]) { total += (cur || 1) * km[ch]; cur = 0; }
+      }
+      return (total + cur) + unit;
+    });
+  let price = null;
+  const pm = t.match(/(\d+(?:\.\d+)?)円/);
+  if (pm) price = Number(pm[1]);
+  let amount = null, unit = null;
+  const am = t.match(/(\d+(?:\.\d+)?)(キログラム|キロ|kg|KG|グラム|g|G|リットル|ミリリットル|ml|mL|ML|個|箇|ヶ|本|枚|パック|袋|箱|こ|子)/);
+  if (am) {
+    let v = Number(am[1]); const u = am[2];
+    if (u === "キログラム" || u === "キロ" || u === "kg" || u === "KG") { v *= 1000; unit = "g"; }
+    else if (u === "グラム" || u === "g" || u === "G") unit = "g";
+    else if (u === "リットル") { v *= 1000; unit = "ml"; }
+    else if (u === "ミリリットル" || u === "ml" || u === "mL" || u === "ML") unit = "ml";
+    else if (u === "本") unit = "本";
+    else unit = "個";
+    amount = v;
+  }
+  if (price === null || amount === null) {
+    const nums = t.match(/\d+(?:\.\d+)?/g);
+    if (nums && nums.length >= 2) {
+      if (price === null) price = Number(nums[0]);
+      if (amount === null) amount = Number(nums[nums.length - 1]);
+    } else if (nums && nums.length === 1 && price === null) {
+      price = Number(nums[0]);
+    }
+  }
+  return { price, amount, unit };
+}
+cmpAddBox(); cmpAddBox();
+
+renderMyRooms();
+if (room) { document.getElementById("roomInput").value = room; enterRoom(room); }
+</script>
+</body>
+</html>
