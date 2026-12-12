@@ -85,10 +85,10 @@
   #roomCountBg{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-18deg);
     font-size:190px; font-weight:900; line-height:1; color:rgba(13,17,23,.06);
     pointer-events:none; user-select:none; z-index:0;
-    animation:roomCountDrift 14s ease-in-out infinite alternate; }
+    animation:roomCountDrift 10s ease-in-out infinite alternate; }
   @keyframes roomCountDrift{
-    from{ transform:translate(-54%,-52%) rotate(-19deg); }
-    to{ transform:translate(-46%,-48%) rotate(-17deg); }
+    from{ transform:translate(-60%,-56%) rotate(-21deg); }
+    to{ transform:translate(-40%,-44%) rotate(-15deg); }
   }
   @media (prefers-reduced-motion: reduce){ #roomCountBg{ animation:none; } }
   #roomGate > *:not(#roomCountBg){ position:relative; z-index:1; }
