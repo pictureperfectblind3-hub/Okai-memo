@@ -361,23 +361,31 @@ function renderEditBar() {
   const qty = document.createElement("span");
   qty.style.fontWeight = "800"; qty.style.marginLeft = "5px"; qty.textContent = `×${it.qty}`;
   mk("−", async () => {
-    if (it.qty <= 1) { selectedId = null; after(await sb.from("items").delete().eq("id", it.id)); }
-    else after(await sb.from("items").update({qty: it.qty - 1}).eq("id", it.id));
+    if (it.qty <= 1) { selectedId = null; after(await sb.rpc("delete_item", { p_room: room, p_id: it.id })); }
+    else after(await sb.rpc("set_qty", { p_room: room, p_id: it.id, p_qty: it.qty - 1 }));
   });
   bar.appendChild(qty);
-  mk("＋", async () => { after(await sb.from("items").update({qty: it.qty + 1}).eq("id", it.id)); });
-  mk("削除", async () => { selectedId = null; after(await sb.from("items").delete().eq("id", it.id)); });
+  mk("＋", async () => { after(await sb.rpc("set_qty", { p_room: room, p_id: it.id, p_qty: it.qty + 1 })); });
+  mk("削除", async () => { selectedId = null; after(await sb.rpc("delete_item", { p_room: room, p_id: it.id })); });
 }
 
 async function load() {
-  const { data } = await sb.from("items").select("*").eq("room_code", room).order("created_at");
+  if (!room) return;
+  const { data, error } = await sb.rpc("list_items", { p_room: room });
+  if (error) return; // keep the current display on a momentary network drop
   items = data || []; render();
 }
 
+// Sync by re-reading every 15 seconds while the screen is open
+// (realtime was removed when the database was locked to room keys).
+let pollingStarted = false;
 function subscribe() {
-  sb.channel("room-" + room)
-    .on("postgres_changes", { event: "*", schema: "public", table: "items", filter: "room_code=eq." + room }, load)
-    .subscribe();
+  if (pollingStarted) return;
+  pollingStarted = true;
+  setInterval(() => { if (document.visibilityState === "visible") load(); }, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") load();
+  });
 }
 
 // Rooms created or entered on this device are remembered, so a room can
@@ -555,19 +563,23 @@ document.addEventListener("touchend", () => { swipeX = null; }, { passive: true 
 document.getElementById("changeRoomBtn").onclick = () => { localStorage.removeItem("room_code"); location.href = location.pathname; };
 document.getElementById("target").onchange = render;
 document.getElementById("resetBtn").onclick = async () => {
-  if (confirm("このコードのリストを全部消しますか？（同じコードを使っている全員の画面からも消えます）"))
-    await sb.from("items").delete().eq("room_code", room);
+  if (confirm("このコードのリストを全部消しますか？（同じコードを使っている全員の画面からも消えます）")) {
+    await sb.rpc("clear_room", { p_room: room });
+    load();
+  }
 };
 document.getElementById("addBtn").onclick = async () => {
   const price = Number(document.getElementById("priceInput").value);
   if (!price || price <= 0) { alert("税抜価格を入れてください"); return; }
-  await sb.from("items").insert({
-    room_code: room,
-    name: document.getElementById("hinmeiInput").value.trim(),
-    price_excl: price,
-    tax_rate: Number(document.getElementById("taxInput").value),
-    qty: Math.max(1, Number(document.getElementById("qtyInput").value) || 1)
+  const { error } = await sb.rpc("add_item", {
+    p_room: room,
+    p_name: document.getElementById("hinmeiInput").value.trim(),
+    p_price_excl: price,
+    p_tax_rate: Number(document.getElementById("taxInput").value),
+    p_qty: Math.max(1, Number(document.getElementById("qtyInput").value) || 1)
   });
+  if (error) { alert("追加できませんでした。リストが64件まで入っているか、通信を確認してください。"); return; }
+  load();
   document.getElementById("hinmeiInput").value = "";
   document.getElementById("priceInput").value = "";
   document.getElementById("dictInput").value = "";
