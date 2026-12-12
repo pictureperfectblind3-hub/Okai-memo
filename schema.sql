@@ -5,9 +5,11 @@
 -- publishable (anon) key. The app goes through the functions below,
 -- which only ever read/write the room whose key (long random token in
 -- the invite URL) is presented. Caps keep abuse pointless:
--- at most 12 rooms, 64 items per room, names truncated to 12 characters,
--- at most 30 additions per room per minute. Items older than 90 days
--- are deleted when their room is opened (and across rooms on addition).
+-- at most 256 rooms, 64 items per room, names truncated to 12 characters,
+-- at most 30 additions per room per minute. Items older than 30 days
+-- are deleted when their room is opened (and across rooms on addition);
+-- when all 256 rooms are in use, the longest-unused room is emptied
+-- to make way for a new one. room_count() returns the occupancy.
 
 create table if not exists public.items (
   id uuid primary key default gen_random_uuid(),
@@ -44,10 +46,10 @@ security definer
 set search_path = public
 as $$
 begin
-  -- Retention: drop this room's items older than 90 days when it is opened.
+  -- Retention: drop this room's items older than 30 days when it is opened.
   delete from public.items
    where room_code = p_room
-     and created_at < now() - interval '90 days';
+     and created_at < now() - interval '30 days';
   return query
     select * from public.items
      where room_code = p_room
@@ -73,11 +75,17 @@ begin
   -- Traffic is tiny, so one global lock is fine.
   perform pg_advisory_xact_lock(727272);
   -- Retention across all rooms, so abandoned rooms free their slot.
-  delete from public.items where created_at < now() - interval '90 days';
-  -- Room cap: at most 12 rooms with items at any time.
+  delete from public.items where created_at < now() - interval '30 days';
+  -- Room cap: at most 256 rooms with items. When full, the
+  -- longest-unused room is emptied to make way for the new one.
   if not exists (select 1 from public.items where room_code = p_room)
-     and (select count(distinct room_code) from public.items) >= 12 then
-    raise exception 'room limit reached';
+     and (select count(distinct room_code) from public.items) >= 256 then
+    delete from public.items
+     where room_code = (
+       select room_code from public.items
+        group by room_code
+        order by max(created_at) asc
+        limit 1);
   end if;
   -- Item cap: at most 64 items per room.
   if (select count(*) from public.items where room_code = p_room) >= 64 then
@@ -145,3 +153,16 @@ grant execute on function public.add_item(text, text, integer, integer, integer)
 grant execute on function public.set_qty(text, uuid, integer) to anon;
 grant execute on function public.delete_item(text, uuid) to anon;
 grant execute on function public.clear_room(text) to anon;
+
+-- Room count only (no contents), for the owner's occupancy check.
+create or replace function public.room_count()
+returns integer
+language sql
+security definer
+set search_path = public
+as $$
+  select count(distinct room_code)::integer from public.items;
+$$;
+
+revoke all on function public.room_count() from public;
+grant execute on function public.room_count() to anon;

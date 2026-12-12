@@ -80,7 +80,12 @@
   #headSettings button{ padding:7px 10px; font-size:13px; border-radius:12px; }
   .row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; }
   .note{ font-size:12px; font-weight:700; color:#3c4a54; margin-top:8px; }
-  #roomGate{ max-width:520px; margin:6vh auto 0; text-align:left; }
+  #roomGate{ max-width:520px; margin:6vh auto 0; text-align:left; position:relative; overflow:hidden; }
+  /* Room count as a faint diagonal watermark behind the gate card. */
+  #roomCountBg{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-18deg);
+    font-size:190px; font-weight:900; line-height:1; color:rgba(13,17,23,.06);
+    pointer-events:none; user-select:none; z-index:0; }
+  #roomGate > *:not(#roomCountBg){ position:relative; z-index:1; }
   #roomGate .mascot-wrap{ text-align:center; margin-top:8px; }
   .bubble{ position:absolute; top:33px; left:calc(100% - 20px); background:#fff; border:2px solid var(--line); border-radius:12px; padding:3px 8px; font-size:11px; font-weight:800; white-space:nowrap; box-shadow:0 2px 0 rgba(13,17,23,.9); }
   .bubble::after{ content:""; position:absolute; left:-6px; top:8px; width:9px; height:9px; background:#fff; border-left:2px solid var(--line); border-bottom:2px solid var(--line); transform:rotate(45deg); }
@@ -162,6 +167,7 @@
 </svg>
 
 <div id="roomGate" class="card">
+  <div id="roomCountBg" aria-hidden="true"></div>
   <div class="en">O'KAI-MEMO</div>
   <h1>お買い物カウンター</h1>
   <p style="font-weight:700">一緒に利用する人と同じ「共有コード」を入れてください。同じコードにした人同士で、リストと合計が合算されます。</p>
@@ -316,6 +322,12 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let room = new URLSearchParams(location.search).get("room")
         || localStorage.getItem("room_code") || "";
 let items = [];
+
+// Gate watermark: current room count, faint and diagonal.
+sb.rpc("room_count").then(({ data, error }) => {
+  if (!error && data !== null)
+    document.getElementById("roomCountBg").textContent = data;
+});
 
 const incl = it => Math.floor(it.price_excl * (100 + it.tax_rate) / 100) * it.qty;
 
