@@ -84,12 +84,7 @@
   /* Room count as a faint diagonal watermark behind the gate card. */
   #roomCountBg{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-18deg);
     font-size:190px; font-weight:900; line-height:1; color:rgba(13,17,23,.06);
-    pointer-events:none; user-select:none; z-index:0;
-    animation:roomCountDrift 10s ease-in-out infinite alternate; }
-  @keyframes roomCountDrift{
-    from{ transform:translate(-60%,-56%) rotate(-21deg); }
-    to{ transform:translate(-40%,-44%) rotate(-15deg); }
-  }
+    pointer-events:none; user-select:none; z-index:0; }
   #roomGate > *:not(#roomCountBg){ position:relative; z-index:1; }
   #roomGate .mascot-wrap{ text-align:center; margin-top:8px; }
   .bubble{ position:absolute; top:33px; left:calc(100% - 20px); background:#fff; border:2px solid var(--line); border-radius:12px; padding:3px 8px; font-size:11px; font-weight:800; white-space:nowrap; box-shadow:0 2px 0 rgba(13,17,23,.9); }
@@ -328,11 +323,21 @@ let room = new URLSearchParams(location.search).get("room")
         || localStorage.getItem("room_code") || "";
 let items = [];
 
-// Gate watermark: current room count, faint and diagonal.
+// Gate watermark: current room count, faint and diagonal, slowly drifting.
+// Driven from JS because CSS animation did not run on his iPhone.
 sb.rpc("room_count").then(({ data, error }) => {
   if (!error && data !== null)
     document.getElementById("roomCountBg").textContent = data;
 });
+(function driftRoomCount() {
+  const el = document.getElementById("roomCountBg");
+  const t = performance.now() / 10000 * Math.PI * 2; // 10s cycle
+  const x = -50 + 10 * Math.sin(t);
+  const y = -50 + 6 * Math.sin(t + 1.3);
+  const r = -18 + 3 * Math.sin(t);
+  el.style.transform = `translate(${x}%,${y}%) rotate(${r}deg)`;
+  requestAnimationFrame(driftRoomCount);
+})();
 
 const incl = it => Math.floor(it.price_excl * (100 + it.tax_rate) / 100) * it.qty;
 
