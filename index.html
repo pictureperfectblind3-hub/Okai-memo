@@ -84,7 +84,13 @@
   /* Room count as a faint diagonal watermark behind the gate card. */
   #roomCountBg{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-18deg);
     font-size:190px; font-weight:900; line-height:1; color:rgba(13,17,23,.06);
-    pointer-events:none; user-select:none; z-index:0; }
+    pointer-events:none; user-select:none; z-index:0;
+    animation:roomCountDrift 14s ease-in-out infinite alternate; }
+  @keyframes roomCountDrift{
+    from{ transform:translate(-54%,-52%) rotate(-19deg); }
+    to{ transform:translate(-46%,-48%) rotate(-17deg); }
+  }
+  @media (prefers-reduced-motion: reduce){ #roomCountBg{ animation:none; } }
   #roomGate > *:not(#roomCountBg){ position:relative; z-index:1; }
   #roomGate .mascot-wrap{ text-align:center; margin-top:8px; }
   .bubble{ position:absolute; top:33px; left:calc(100% - 20px); background:#fff; border:2px solid var(--line); border-radius:12px; padding:3px 8px; font-size:11px; font-weight:800; white-space:nowrap; box-shadow:0 2px 0 rgba(13,17,23,.9); }
